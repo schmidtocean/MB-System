@@ -974,7 +974,13 @@ int mbsys_benthos_makess(int verbose, void *mbio_ptr, void *store_ptr,
 				xtrackss = -sqrt(pow(0.5 * port_spacing * (store->ssrawportsamples - i) * store->png_computedsv, 2) -
 				                 pow(store->bath[0], 2));
 			}
-			ss[i] += portscale * store->ssrawport[i];
+			/* samples from inside the altitude (water column) have no seafloor position, and zero
+			   samples carry no data (Kongsberg HISAS SAS imagery beyond the processed range):
+			   null them rather than stacking them at nadir */
+			if (xtrackss == 0.0 || store->ssrawport[i] == 0)
+				ss[i] = MB_SIDESCAN_NULL;
+			else
+				ss[i] += portscale * store->ssrawport[i];
 			ssacrosstrack[i] = xtrackss;
 			ss_cnt[i]++;
 		}
@@ -989,7 +995,10 @@ int mbsys_benthos_makess(int verbose, void *mbio_ptr, void *store_ptr,
 			else {
 				xtrackss = sqrt(pow(0.5 * stbd_spacing * i * store->png_computedsv, 2) - pow(store->bath[0], 2));
 			}
-			ss[i + store->ssrawportsamples] += stbdscale * store->ssrawstbd[i];
+			if (xtrackss == 0.0 || store->ssrawstbd[i] == 0)
+				ss[i + store->ssrawportsamples] = MB_SIDESCAN_NULL;
+			else
+				ss[i + store->ssrawportsamples] += stbdscale * store->ssrawstbd[i];
 			ssacrosstrack[i + store->ssrawportsamples] = xtrackss;
 			ss_cnt[i + store->ssrawportsamples]++;
 		}
